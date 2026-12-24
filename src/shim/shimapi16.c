@@ -1,0 +1,429 @@
+/*
+ * shimapi16.c - REXSHIM batch 16: COM classes of newer Windows versions
+ * by ages2001
+ *
+ * Programs built for Windows Vista / 7 create a few shell COM objects with
+ * CoCreateInstance that older systems have no class for.  The call does not
+ * fail at load time (CoCreateInstance itself is there), it fails at run time
+ * with REGDB_E_CLASSNOTREG - and the program loses the feature, or stops:
+ * Firefox 115 builds its URI fix-up service (address bar, command-line URLs)
+ * on IApplicationAssociationRegistration.
+ *
+ * RexCoCreateInstance() makes the objects REX implements itself.  REXCORE's
+ * CoCreateInstance calls it when the system's CoCreateInstance has no such
+ * class; REXSHIM's own CoCreateInstance (hosts without OLE32) does the same.
+ *
+ *   CLSID_ApplicationAssociationRegistration  (Vista)
+ *       IApplicationAssociationRegistration: the default programs, asked for
+ *       and set (shimapi192.c).
+ *   CLSID_FileOpenDialog / CLSID_FileSaveDialog  (Vista)
+ *       shimapi243.c; the IShellItem and IShellItemArray objects over plain
+ *       paths for its folder and results are here.
+ *
+ *   CLSID_TaskScheduler  (Vista)
+ *       ITaskService of a system without Task Scheduler 2.0: connected, an
+ *       empty root folder, nothing can be scheduled (see below).
+ *
+ * SHCreateItemFromParsingName (Vista) makes the same IShellItem.
+ */
+#include <windows.h>
+#include <string.h>
+#include "rex.h"
+#include "shimhost.h"
+#include "rexlegacy.h"
+
+void rexsh_trace(const char *what, const char *detail, DWORD a, DWORD b);         /* shimapi25.c */
+
+#define REXAPI
+LPVOID WINAPI rex_CoTaskMemAlloc(SIZE_T n);                    /* shimapi11.c */
+void WINAPI rex_CoTaskMemFree(LPVOID p);
+
+#define RX_NOASSOC   ((HRESULT)0x80070483L)   /* HRESULT_FROM_WIN32(ERROR_NO_ASSOCIATION) */
+#define RX_NOCLASS   ((HRESULT)0x80040154L)   /* REGDB_E_CLASSNOTREG */
+#define RX_NOIFACE   ((HRESULT)0x80004002L)   /* E_NOINTERFACE */
+#define RX_NOTIMPL   ((HRESULT)0x80004001L)
+#define RX_POINTER   ((HRESULT)0x80004003L)
+#define RX_INVALID   ((HRESULT)0x80070057L)
+#define RX_OOM       ((HRESULT)0x8007000EL)
+
+static const GUID RX_IID_IUnknown = { 0x00000000, 0x0000, 0x0000, { 0xC0,0,0,0,0,0,0,0x46 } };
+static int guid_eq(const GUID *a, const GUID *b) { return memcmp(a, b, sizeof(GUID)) == 0; }
+static int wl16(LPCWSTR s) { int n = 0; if (s) while (s[n]) n++; return n; }
+
+/* ======================================================================== */
+/*  IApplicationAssociationRegistration                                     */
+/* ======================================================================== */
+static const GUID RX_CLSID_AppAssoc = { 0x591209c7, 0x767b, 0x42b2, { 0x9f,0xba,0x44,0xee,0x46,0x15,0xf2,0xc7 } };
+static const GUID RX_IID_AppAssoc   = { 0x4e530b0a, 0xe611, 0x4c77, { 0xa3,0xac,0x90,0x31,0xd0,0x22,0x28,0x1b } };
+
+struct rx_aar;
+typedef struct {
+    HRESULT (WINAPI *QueryInterface)(struct rx_aar *, const GUID *, void **);
+    ULONG   (WINAPI *AddRef)(struct rx_aar *);
+    ULONG   (WINAPI *Release)(struct rx_aar *);
+    HRESULT (WINAPI *QueryCurrentDefault)(struct rx_aar *, LPCWSTR, int, int, LPWSTR *);
+    HRESULT (WINAPI *QueryAppIsDefault)(struct rx_aar *, LPCWSTR, int, int, LPCWSTR, BOOL *);
+    HRESULT (WINAPI *QueryAppIsDefaultAll)(struct rx_aar *, int, LPCWSTR, BOOL *);
+    HRESULT (WINAPI *SetAppAsDefault)(struct rx_aar *, LPCWSTR, LPCWSTR, int);
+    HRESULT (WINAPI *SetAppAsDefaultAll)(struct rx_aar *, LPCWSTR);
+    HRESULT (WINAPI *ClearUserAssociations)(struct rx_aar *);
+} rx_aar_vtbl;
+typedef struct rx_aar { const rx_aar_vtbl *v; LONG ref; } rx_aar;
+
+static HRESULT WINAPI aar_QI(rx_aar *t, const GUID *iid, void **out)
+{
+    if (!out) return RX_POINTER;
+    if (iid && (guid_eq(iid, &RX_IID_IUnknown) || guid_eq(iid, &RX_IID_AppAssoc))) {
+        InterlockedIncrement(&t->ref); *out = t; return S_OK;
+    }
+    *out = NULL;
+    return RX_NOIFACE;
+}
+static ULONG WINAPI aar_AddRef(rx_aar *t) { return (ULONG)InterlockedIncrement(&t->ref); }
+static ULONG WINAPI aar_Release(rx_aar *t)
+{
+    LONG r = InterlockedDecrement(&t->ref);
+    if (r == 0) HeapFree(GetProcessHeap(), 0, t);
+    return (ULONG)r;
+}
+/* what they do: shimapi192.c */
+HRESULT rexsh_assoc_current(LPCWSTR q, int type, int level, LPWSTR *out);
+HRESULT rexsh_assoc_is(LPCWSTR q, int type, int level, LPCWSTR app, BOOL *is);
+HRESULT rexsh_assoc_isall(LPCWSTR app, int level, BOOL *is);
+HRESULT rexsh_assoc_set(LPCWSTR app, LPCWSTR q, int type);
+HRESULT rexsh_assoc_clear(void);
+static HRESULT WINAPI aar_QueryCurrentDefault(rx_aar *t, LPCWSTR q, int type, int level, LPWSTR *out) { (void)t; return rexsh_assoc_current(q, type, level, out); }
+static HRESULT WINAPI aar_QueryAppIsDefault(rx_aar *t, LPCWSTR q, int type, int level, LPCWSTR app, BOOL *is) { (void)t; return rexsh_assoc_is(q, type, level, app, is); }
+static HRESULT WINAPI aar_QueryAppIsDefaultAll(rx_aar *t, int level, LPCWSTR app, BOOL *is) { (void)t; return rexsh_assoc_isall(app, level, is); }
+static HRESULT WINAPI aar_SetAppAsDefault(rx_aar *t, LPCWSTR app, LPCWSTR set, int type) { (void)t; return set ? rexsh_assoc_set(app, set, type) : RX_INVALID; }
+static HRESULT WINAPI aar_SetAppAsDefaultAll(rx_aar *t, LPCWSTR app) { (void)t; return rexsh_assoc_set(app, NULL, 0); }
+static HRESULT WINAPI aar_Clear(rx_aar *t) { (void)t; return rexsh_assoc_clear(); }
+static const rx_aar_vtbl g_aar_vtbl = {
+    aar_QI, aar_AddRef, aar_Release, aar_QueryCurrentDefault, aar_QueryAppIsDefault,
+    aar_QueryAppIsDefaultAll, aar_SetAppAsDefault, aar_SetAppAsDefaultAll, aar_Clear
+};
+static HRESULT make_aar(const GUID *iid, void **out)
+{
+    rx_aar *t = (rx_aar *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *t);
+    HRESULT hr;
+    if (!t) return RX_OOM;
+    t->v = &g_aar_vtbl; t->ref = 1;
+    hr = aar_QI(t, iid, out);
+    aar_Release(t);
+    return hr;
+}
+
+/* ======================================================================== */
+/*  IShellItem / IShellItemArray over plain paths                           */
+/* ======================================================================== */
+static const GUID RX_IID_IShellItem      = { 0x43826d1e, 0xe718, 0x42ee, { 0xbc,0x55,0xa1,0xe2,0x61,0xc3,0x7b,0xfe } };
+static const GUID RX_IID_IShellItemArray = { 0xb63ea76d, 0x1f85, 0x456f, { 0xa1,0x9c,0x48,0x15,0x9e,0xfa,0x85,0x8b } };
+
+static LPWSTR hdup(LPCWSTR s)
+{
+    int n = wl16(s) + 1;
+    LPWSTR d = (LPWSTR)HeapAlloc(GetProcessHeap(), 0, n * sizeof(WCHAR));
+    if (d) memcpy(d, s ? s : L"", n * sizeof(WCHAR));
+    if (d && !s) d[0] = 0;
+    return d;
+}
+static LPWSTR cdup(LPCWSTR s)
+{
+    int n = wl16(s) + 1;
+    LPWSTR d = (LPWSTR)rex_CoTaskMemAlloc(n * sizeof(WCHAR));
+    if (d) { if (s) memcpy(d, s, n * sizeof(WCHAR)); else d[0] = 0; }
+    return d;
+}
+static LPCWSTR leaf16(LPCWSTR p)
+{
+    LPCWSTR l = p;
+    for (; p && *p; p++) if ((*p == '\\' || *p == '/') && p[1]) l = p + 1;
+    return l;
+}
+
+/* the items are those of shimapi239.c, over the system's own folders or REXSHIM's */
+typedef struct rx_item { void *const *v; } rx_item;
+void *rexsh_shell_item(LPCWSTR path); void *rexsh_shell_items(void **it, DWORD n);
+static ULONG it_AddRef(rx_item *t) { return ((ULONG (WINAPI *)(void *))t->v[1])(t); }
+static ULONG it_Release(rx_item *t) { return ((ULONG (WINAPI *)(void *))t->v[2])(t); }
+static rx_item *item_new(LPCWSTR path) { return (rx_item *)rexsh_shell_item(path); }
+/* the file-system path of any IShellItem */
+static LPWSTR item_path(void *item)
+{
+    rx_item *t = (rx_item *)item; LPWSTR p = NULL, r;
+    if (!t) return NULL;
+    if (((HRESULT (WINAPI *)(void *, DWORD, LPWSTR *))t->v[5])(t, 0x80058000UL, &p) < 0 || !p) return NULL;
+    r = hdup(p);
+    rex_CoTaskMemFree(p);
+    return r;
+}
+
+typedef struct rx_arr { void *const *v; } rx_arr;                       /* an IShellItemArray of shimapi239.c */
+static ULONG ar_AddRef(rx_arr *t) { return ((ULONG (WINAPI *)(void *))t->v[1])(t); }
+static ULONG ar_Release(rx_arr *t) { return ((ULONG (WINAPI *)(void *))t->v[2])(t); }
+static DWORD ar_n(rx_arr *t) { DWORD n = 0; ((HRESULT (WINAPI *)(void *, DWORD *))t->v[7])(t, &n); return n; }
+static rx_item *ar_item(rx_arr *t, DWORD i) { rx_item *o = NULL; ((HRESULT (WINAPI *)(void *, DWORD, rx_item **))t->v[8])(t, i, &o); return o; }      /* with a reference */
+
+/* SHCreateItemFromParsingName, SHCreateShellItem ...: shimapi239.c */
+
+/* ======================================================================== */
+/*  for the file dialog of Vista (shimapi243.c)                             */
+/* ======================================================================== */
+static rx_arr *arr_from(LPCWSTR buf, int multi)
+{
+    /* buf: one path, or (Explorer multi-select) dir\0name\0name\0\0 */
+    LPCWSTR p; DWORD n = 0, i = 0; int dl = wl16(buf); void **it; rx_arr *a;
+    if (multi && buf[dl + 1]) { for (p = buf + dl + 1; *p; p += wl16(p) + 1) n++; }
+    else { multi = 0; n = 1; }
+    it = (void **)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, n * sizeof *it);
+    if (!it) return NULL;
+    if (!multi) { it[0] = item_new(buf); i = it[0] ? 1 : 0; }
+    else for (p = buf + dl + 1; *p && i < n; p += wl16(p) + 1) {
+        WCHAR full[MAX_PATH * 2]; int k = dl;
+        if (dl + wl16(p) + 2 >= (int)(sizeof full / sizeof full[0])) continue;
+        memcpy(full, buf, dl * sizeof(WCHAR));
+        if (k && full[k - 1] != '\\') full[k++] = '\\';
+        lstrcpyW(full + k, p);
+        it[i] = item_new(full);
+        if (it[i]) i++;
+    }
+    a = (rx_arr *)rexsh_shell_items(it, i);
+    HeapFree(GetProcessHeap(), 0, it);
+    return a;
+}
+void *rexsh_item(LPCWSTR path) { return item_new(path); }
+LPWSTR rexsh_item_path(void *item) { return item_path(item); }
+void *rexsh_items(LPCWSTR list, int multi)
+{
+    rx_arr *a = arr_from(list, multi);
+    if (a && !ar_n(a)) { ar_Release(a); a = NULL; }
+    return a;
+}
+void *rexsh_items_at(void *arr, DWORD i) { rx_item *o = arr ? ar_item((rx_arr *)arr, i) : NULL; if (o) it_Release(o); return o; }        /* (the array holds it) */
+HRESULT rexsh_filedlg_create(const GUID *clsid, const GUID *iid, void **out);
+
+/* ======================================================================== */
+/*  CLSID_TaskScheduler (Task Scheduler 2.0, Vista)                         */
+/* ======================================================================== */
+/*
+ * Systems before Vista have no Task Scheduler 2.0 (NT 3.x and Windows 9x none
+ * at all).  ITaskService here is the scheduler of such a system as it is: it
+ * connects, its root folder "\" exists and holds no task and no subfolder, a
+ * folder or task asked for by name does not exist
+ * (HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)), and anything that would create,
+ * run or change a task is refused with SCHED_E_SERVICE_NOT_RUNNING - there is
+ * no service that could run it.  Firefox asks whether its background-update
+ * task exists at every start, and gets "no".
+ */
+static const GUID RX_CLSID_TaskSched = { 0x0f87369f, 0xa4e5, 0x4cfc, { 0xbd,0x3e,0x73,0xe6,0x15,0x45,0x72,0xdd } };
+static const GUID RX_IID_ITaskService = { 0x2faba4c7, 0x4da9, 0x4013, { 0x96,0x97,0x20,0xcc,0x3f,0xd4,0x0f,0x85 } };
+static const GUID RX_IID_ITaskFolder = { 0x8cfac062, 0xa080, 0x4c15, { 0x9a,0x88,0xaa,0x7c,0x2a,0xf8,0x0d,0xfc } };
+static const GUID RX_IID_IRegTaskColl = { 0x86627eb4, 0x42a7, 0x41e4, { 0xa4,0xd9,0xac,0x33,0xa7,0x2f,0x2d,0x52 } };
+static const GUID RX_IID_ITaskFolderColl = { 0x79184a66, 0x8664, 0x423f, { 0x97,0xf1,0x63,0x73,0x56,0xa5,0xd8,0x12 } };
+static const GUID RX_IID_IDispatch = { 0x00020400, 0x0000, 0x0000, { 0xc0,0x00,0x00,0x00,0x00,0x00,0x00,0x46 } };
+#define RX_NOTFOUND   ((HRESULT)0x80070002L)   /* HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND) */
+#define RX_NOSERVICE  ((HRESULT)0x80041315L)   /* SCHED_E_SERVICE_NOT_RUNNING */
+#define RX_NOTIMPL    ((HRESULT)0x80004001L)
+typedef struct { WORD vt, r1, r2, r3; DWORD a, b; } RX_VARIANT;           /* 16 bytes, passed by value */
+BSTR WINAPI rex_SysAllocString(const OLECHAR *s);                          /* shimapi11.c */
+
+/* one object for all four interfaces: the method tables differ, the
+ * reference count and the IDispatch part are shared */
+typedef struct rx_ts { const void *v; LONG ref; int kind; } rx_ts;   /* kind 0 service, 1 root folder, 2 task list, 3 folder list */
+static HRESULT ts_make(int kind, void **out);
+static HRESULT WINAPI ts_QI(rx_ts *t, const GUID *iid, void **out)
+{
+    static const GUID *const ifs[] = { &RX_IID_ITaskService, &RX_IID_ITaskFolder, &RX_IID_IRegTaskColl, &RX_IID_ITaskFolderColl };
+    if (!out) return RX_POINTER;
+    if (iid && (guid_eq(iid, &RX_IID_IUnknown) || guid_eq(iid, &RX_IID_IDispatch) || guid_eq(iid, ifs[t->kind]))) {
+        InterlockedIncrement(&t->ref); *out = t; return S_OK;
+    }
+    *out = NULL;
+    return RX_NOIFACE;
+}
+static ULONG WINAPI ts_AddRef(rx_ts *t) { return (ULONG)InterlockedIncrement(&t->ref); }
+static ULONG WINAPI ts_Release(rx_ts *t) { LONG r = InterlockedDecrement(&t->ref); if (!r) HeapFree(GetProcessHeap(), 0, t); return (ULONG)r; }
+static HRESULT WINAPI ts_GetTypeInfoCount(rx_ts *t, UINT *n) { (void)t; if (n) *n = 0; return S_OK; }
+static HRESULT WINAPI ts_GetTypeInfo(rx_ts *t, UINT i, DWORD l, void **p) { (void)t; (void)i; (void)l; if (p) *p = NULL; return RX_NOTIMPL; }
+static HRESULT WINAPI ts_GetIDsOfNames(rx_ts *t, const GUID *r, LPOLESTR *n, UINT c, DWORD l, LONG *id)
+{ (void)t; (void)r; (void)n; (void)c; (void)l; (void)id; return (HRESULT)0x80020006L; /* DISP_E_UNKNOWNNAME */ }
+static HRESULT WINAPI ts_Invoke(rx_ts *t, LONG id, const GUID *r, DWORD l, WORD f, void *p, void *res, void *ex, UINT *ae)
+{ (void)t; (void)id; (void)r; (void)l; (void)f; (void)p; (void)res; (void)ex; (void)ae; return (HRESULT)0x80020003L; /* DISP_E_MEMBERNOTFOUND */ }
+static int root_path(const OLECHAR *p)               /* "\" or "" or NULL: the root folder */
+{
+    if (!p || !p[0]) return 1;
+    return (p[0] == '\\' || p[0] == '/') && !p[1];
+}
+/* ITaskService */
+static HRESULT WINAPI svc_GetFolder(rx_ts *t, BSTR path, void **f)
+{ (void)t; if (!f) return RX_POINTER; *f = NULL; return root_path(path) ? ts_make(1, f) : RX_NOTFOUND; }
+static HRESULT WINAPI svc_GetRunningTasks(rx_ts *t, LONG fl, void **c) { (void)t; (void)fl; if (c) *c = NULL; return RX_NOSERVICE; }
+static HRESULT WINAPI svc_NewTask(rx_ts *t, DWORD fl, void **d) { (void)t; (void)fl; if (d) *d = NULL; return RX_NOSERVICE; }
+static HRESULT WINAPI svc_Connect(rx_ts *t, RX_VARIANT a, RX_VARIANT b, RX_VARIANT c, RX_VARIANT d)
+{   /* a server name: only the local machine is reachable */
+    (void)t; (void)b; (void)c; (void)d;
+    if (a.vt == 8 /* VT_BSTR */ && a.a && ((OLECHAR *)(ULONG_PTR)a.a)[0]) return (HRESULT)0x800706BAL;   /* RPC_S_SERVER_UNAVAILABLE */
+    return S_OK;
+}
+static HRESULT WINAPI svc_get_Connected(rx_ts *t, short *b) { (void)t; if (!b) return RX_POINTER; *b = -1; return S_OK; }
+static HRESULT WINAPI svc_get_TargetServer(rx_ts *t, BSTR *s)
+{
+    char n[64]; WCHAR w[64]; DWORD k = sizeof n; (void)t;
+    if (!s) return RX_POINTER;
+    if (!GetComputerNameA(n, &k)) n[0] = 0;
+    MultiByteToWideChar(CP_ACP, 0, n, -1, w, 64);
+    *s = rex_SysAllocString(w);
+    return *s ? S_OK : RX_OOM;
+}
+static HRESULT WINAPI svc_get_ConnectedUser(rx_ts *t, BSTR *s)
+{
+    char n[128]; WCHAR w[128]; DWORD k = sizeof n; (void)t;
+    if (!s) return RX_POINTER;
+    if (!GetUserNameA(n, &k)) n[0] = 0;
+    MultiByteToWideChar(CP_ACP, 0, n, -1, w, 128);
+    *s = rex_SysAllocString(w);
+    return *s ? S_OK : RX_OOM;
+}
+static HRESULT WINAPI svc_get_ConnectedDomain(rx_ts *t, BSTR *s) { return svc_get_TargetServer(t, s); }
+static HRESULT WINAPI svc_get_HighestVersion(rx_ts *t, DWORD *v) { (void)t; if (!v) return RX_POINTER; *v = 0x00010002UL; return S_OK; }
+static const void *const g_svc_vtbl[] = {
+    (void *)ts_QI, (void *)ts_AddRef, (void *)ts_Release, (void *)ts_GetTypeInfoCount, (void *)ts_GetTypeInfo,
+    (void *)ts_GetIDsOfNames, (void *)ts_Invoke, (void *)svc_GetFolder, (void *)svc_GetRunningTasks, (void *)svc_NewTask,
+    (void *)svc_Connect, (void *)svc_get_Connected, (void *)svc_get_TargetServer, (void *)svc_get_ConnectedUser,
+    (void *)svc_get_ConnectedDomain, (void *)svc_get_HighestVersion };
+/* ITaskFolder (the root) */
+static HRESULT WINAPI fld_get_Name(rx_ts *t, BSTR *s) { (void)t; if (!s) return RX_POINTER; *s = rex_SysAllocString(L"\\"); return *s ? S_OK : RX_OOM; }
+static HRESULT WINAPI fld_GetFolder(rx_ts *t, BSTR path, void **f) { return svc_GetFolder(t, path, f); }
+static HRESULT WINAPI fld_GetFolders(rx_ts *t, LONG fl, void **c) { (void)t; (void)fl; if (!c) return RX_POINTER; return ts_make(3, c); }
+static HRESULT WINAPI fld_CreateFolder(rx_ts *t, BSTR n, RX_VARIANT sd, void **f) { (void)t; (void)n; (void)sd; if (f) *f = NULL; return RX_NOSERVICE; }
+static HRESULT WINAPI fld_DeleteFolder(rx_ts *t, BSTR n, LONG fl) { (void)t; (void)n; (void)fl; return RX_NOTFOUND; }
+static HRESULT WINAPI fld_GetTask(rx_ts *t, BSTR n, void **r) { (void)t; (void)n; if (r) *r = NULL; return RX_NOTFOUND; }
+static HRESULT WINAPI fld_GetTasks(rx_ts *t, LONG fl, void **c) { (void)t; (void)fl; if (!c) return RX_POINTER; return ts_make(2, c); }
+static HRESULT WINAPI fld_DeleteTask(rx_ts *t, BSTR n, LONG fl) { (void)t; (void)n; (void)fl; return RX_NOTFOUND; }
+static HRESULT WINAPI fld_RegisterTask(rx_ts *t, BSTR p, BSTR x, LONG fl, RX_VARIANT u, RX_VARIANT pw, LONG lt, RX_VARIANT sd, void **r)
+{ (void)t; (void)p; (void)x; (void)fl; (void)u; (void)pw; (void)lt; (void)sd; if (r) *r = NULL; return RX_NOSERVICE; }
+static HRESULT WINAPI fld_RegisterTaskDefinition(rx_ts *t, BSTR p, void *d, LONG fl, RX_VARIANT u, RX_VARIANT pw, LONG lt, RX_VARIANT sd, void **r)
+{ (void)t; (void)p; (void)d; (void)fl; (void)u; (void)pw; (void)lt; (void)sd; if (r) *r = NULL; return RX_NOSERVICE; }
+static HRESULT WINAPI fld_GetSecurityDescriptor(rx_ts *t, LONG i, BSTR *s) { (void)t; (void)i; if (s) *s = NULL; return RX_NOTIMPL; }
+static HRESULT WINAPI fld_SetSecurityDescriptor(rx_ts *t, BSTR s, LONG fl) { (void)t; (void)s; (void)fl; return RX_NOSERVICE; }
+static const void *const g_fld_vtbl[] = {
+    (void *)ts_QI, (void *)ts_AddRef, (void *)ts_Release, (void *)ts_GetTypeInfoCount, (void *)ts_GetTypeInfo,
+    (void *)ts_GetIDsOfNames, (void *)ts_Invoke, (void *)fld_get_Name, (void *)fld_get_Name /* get_Path: "\" too */,
+    (void *)fld_GetFolder, (void *)fld_GetFolders, (void *)fld_CreateFolder, (void *)fld_DeleteFolder, (void *)fld_GetTask,
+    (void *)fld_GetTasks, (void *)fld_DeleteTask, (void *)fld_RegisterTask, (void *)fld_RegisterTaskDefinition,
+    (void *)fld_GetSecurityDescriptor, (void *)fld_SetSecurityDescriptor };
+/* the empty IRegisteredTaskCollection / ITaskFolderCollection */
+static HRESULT WINAPI col_get_Count(rx_ts *t, LONG *n) { (void)t; if (!n) return RX_POINTER; *n = 0; return S_OK; }
+static HRESULT WINAPI col_get_Item(rx_ts *t, RX_VARIANT i, void **p) { (void)t; (void)i; if (p) *p = NULL; return (HRESULT)0x8002000BL; /* DISP_E_BADINDEX */ }
+static HRESULT WINAPI col_get__NewEnum(rx_ts *t, void **p) { (void)t; if (p) *p = NULL; return RX_NOTIMPL; }
+static const void *const g_col_vtbl[] = {
+    (void *)ts_QI, (void *)ts_AddRef, (void *)ts_Release, (void *)ts_GetTypeInfoCount, (void *)ts_GetTypeInfo,
+    (void *)ts_GetIDsOfNames, (void *)ts_Invoke, (void *)col_get_Count, (void *)col_get_Item, (void *)col_get__NewEnum };
+static HRESULT ts_make(int kind, void **out)
+{
+    rx_ts *t = (rx_ts *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *t);
+    if (!t) return RX_OOM;
+    t->v = kind == 0 ? (const void *)g_svc_vtbl : kind == 1 ? (const void *)g_fld_vtbl : (const void *)g_col_vtbl;
+    t->ref = 1; t->kind = kind;
+    *out = t;
+    return S_OK;
+}
+static HRESULT make_ts(const GUID *iid, void **out)
+{
+    rx_ts *t; HRESULT hr = ts_make(0, (void **)&t);
+    if (hr < 0) return hr;
+    hr = ts_QI(t, iid, out);
+    ts_Release(t);
+    return hr;
+}
+
+/* ======================================================================== */
+/*  the class table                                                         */
+/* ======================================================================== */
+
+HRESULT rexsh_audio_create(const GUID *clsid, const GUID *iid, void **out);   /* shimapi44.c */
+HRESULT rexsh_nlm_create(const GUID *clsid, const GUID *iid, void **out);    /* shimapi147.c */
+HRESULT rexsh_link_create(const GUID *clsid, const GUID *iid, void **out);   /* shimapi51.c */
+HRESULT rexsh_netcfg_create(const GUID *clsid, const GUID *iid, void **out);   /* shimapi168.c */
+HRESULT rexsh_dx_create(const GUID *clsid, const GUID *iid, void **out);     /* shimapi120.c */
+HRESULT rexsh_dshow_create(const GUID *clsid, const GUID *iid, void **out);  /* shimapi280.c */
+HRESULT rexsh_taskbar_create(const GUID *clsid, const GUID *iid, void **out);   /* shimapi405.c */
+HRESULT rexsh_class_object(const GUID *clsid, const GUID *iid, void **out);
+REXAPI HRESULT WINAPI rex_RexCoCreateInstance(const GUID *clsid, const GUID *iid, void **out)
+{
+    HRESULT hr;
+    if (!out) return RX_POINTER;
+    *out = NULL;
+    if (!clsid || !iid) return RX_INVALID;
+    if (guid_eq(clsid, &RX_CLSID_AppAssoc)) return make_aar(iid, out);
+    if (guid_eq(clsid, &RX_CLSID_TaskSched)) return make_ts(iid, out);
+    hr = rexsh_filedlg_create(clsid, iid, out);                 /* CLSID_FileOpenDialog, CLSID_FileSaveDialog (shimapi243.c) */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_audio_create(clsid, iid, out);                    /* CLSID_MMDeviceEnumerator */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_link_create(clsid, iid, out);                     /* CLSID_ShellLink (shimapi51.c) */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_netcfg_create(clsid, iid, out);                   /* CLSID_CNetCfg (shimapi168.c) */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_dx_create(clsid, iid, out);                       /* DirectDraw, DirectSound, DirectInput (shimapi120.c) */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_dshow_create(clsid, iid, out);                    /* DirectShow (shimapi280.c) */
+    if (hr != RX_NOCLASS) return hr;
+    hr = rexsh_taskbar_create(clsid, iid, out);                  /* CLSID_TaskbarList (shimapi405.c) */
+    if (hr != RX_NOCLASS) return hr;
+    return rexsh_nlm_create(clsid, iid, out);                    /* CLSID_NetworkListManager (shimapi147.c) */
+}
+
+/* A class factory for the same classes: .NET's runtime, ATL and others ask
+ * CoGetClassObject and create the object through it (measured on NT 3.1:
+ * Windows Forms' OpenFileDialog, "Retrieving the COM class factory for
+ * component with CLSID {DC1C5A9C-...} failed", 80040154). */
+static const GUID RX_IID_IClassFactory = { 0x00000001, 0x0000, 0x0000, { 0xC0,0,0,0,0,0,0,0x46 } };
+typedef struct rx_fac { const void *v; LONG ref; GUID cls; } rx_fac;
+static HRESULT WINAPI fac_QI(rx_fac *t, const GUID *iid, void **out)
+{
+    if (!out) return RX_POINTER;
+    if (iid && (guid_eq(iid, &RX_IID_IUnknown) || guid_eq(iid, &RX_IID_IClassFactory))) { InterlockedIncrement(&t->ref); *out = t; return S_OK; }
+    *out = NULL;
+    return RX_NOIFACE;
+}
+static ULONG WINAPI fac_AddRef(rx_fac *t) { return (ULONG)InterlockedIncrement(&t->ref); }
+static ULONG WINAPI fac_Release(rx_fac *t) { LONG r = InterlockedDecrement(&t->ref); if (!r) HeapFree(GetProcessHeap(), 0, t); return (ULONG)r; }
+static HRESULT WINAPI fac_Create(rx_fac *t, void *outer, const GUID *iid, void **out)
+{
+    if (!out) return RX_POINTER;
+    *out = NULL;
+    if (outer) return (HRESULT)0x80040110L;                      /* CLASS_E_NOAGGREGATION */
+    return rex_RexCoCreateInstance(&t->cls, iid, out);
+}
+static HRESULT WINAPI fac_Lock(rx_fac *t, BOOL on) { (void)t; (void)on; return S_OK; }
+static const void *const g_fac_vtbl[] = { (void *)fac_QI, (void *)fac_AddRef, (void *)fac_Release, (void *)fac_Create, (void *)fac_Lock };
+REXAPI HRESULT WINAPI rex_RexGetClassObject(const GUID *clsid, const GUID *iid, void **out)
+{
+    void *o = NULL; rx_fac *f; HRESULT hr;
+    if (!out) return RX_POINTER;
+    *out = NULL;
+    if (!clsid || !iid) return RX_INVALID;
+    hr = rexsh_class_object(clsid, iid, out);                    /* DirectX's, DirectShow's own (shimapi280.c) */
+    if (hr != RX_NOCLASS) return hr;
+    *out = NULL;
+    hr = rex_RexCoCreateInstance(clsid, &RX_IID_IUnknown, &o);   /* one of ours? */
+    if (hr < 0 || !o) return RX_NOCLASS;
+    (*(ULONG (WINAPI ***)(void *))o)[2](o);
+    f = (rx_fac *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *f);
+    if (!f) return RX_OOM;
+    f->v = g_fac_vtbl; f->ref = 1; f->cls = *clsid;
+    hr = fac_QI(f, iid, out);
+    fac_Release(f);
+    return hr;
+}
+
+/* The same object as CoCreateInstance(CLSID_ApplicationAssociationRegistration) gives. */
+REXAPI HRESULT WINAPI rex_SHCreateAssociationRegistration(const GUID *iid, void **out)
+{
+    typedef HRESULT (WINAPI *P)(const GUID *, void **); HMODULE sh = GetModuleHandleA("SHELL32.DLL"); P h = sh ? (P)GetProcAddress(sh, "SHCreateAssociationRegistration") : NULL;
+    if (h) return h(iid, out);
+    if (!out) return RX_POINTER;
+    *out = NULL;
+    return iid ? make_aar(iid, out) : RX_INVALID;
+}

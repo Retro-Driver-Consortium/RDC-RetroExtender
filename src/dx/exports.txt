@@ -1,0 +1,52 @@
+# RetroExtender REXDX.DLL export map (see src/shim/exports.txt for the format)
+# by ages2001
+#
+# d3d9
+Direct3DCreate9                          rxe_Direct3DCreate9
+Direct3DShaderValidatorCreate9           rxe_Direct3DShaderValidatorCreate9
+D3D9GetSWInfo                            rxe_D3D9GetSWInfo
+# d3d8
+Direct3DCreate8                          rxe_Direct3DCreate8
+# dsound (its own ordinals: programs import DSOUND.DLL by number)
+DirectSoundCreate                        rxe_DirectSoundCreate @1
+DirectSoundEnumerateA                    rxe_DirectSoundEnumerateA @2
+DirectSoundEnumerateW                    rxe_DirectSoundEnumerateW @3
+DirectSoundCaptureCreate                 rxe_DirectSoundCaptureCreate @6
+DirectSoundCaptureEnumerateA             rxe_DirectSoundCaptureEnumerateA @7
+DirectSoundCaptureEnumerateW             rxe_DirectSoundCaptureEnumerateA @8
+GetDeviceID                              rxe_GetDeviceID @9
+DirectSoundFullDuplexCreate              rxe_DirectSoundFullDuplexCreate @10
+DirectSoundCreate8                       rxe_DirectSoundCreate8 @11
+DirectSoundCaptureCreate8                rxe_DirectSoundCaptureCreate @12
+# ddraw
+DirectDrawCreate                         rxe_DirectDrawCreate
+DirectDrawCreateEx                       rxe_DirectDrawCreateEx
+DirectDrawCreateClipper                  rxe_DirectDrawCreateClipper
+DirectDrawEnumerateA                     rxe_DirectDrawEnumerateA
+DirectDrawEnumerateW                     rxe_DirectDrawEnumerateW
+DirectDrawEnumerateExA                   rxe_DirectDrawEnumerateExA
+DirectDrawEnumerateExW                   rxe_DirectDrawEnumerateExW
+# dinput, dinput8
+DirectInputCreateA                       rxe_DirectInputCreateA
+DirectInputCreateW                       rxe_DirectInputCreateW
+DirectInputCreateEx                      rxe_DirectInputCreateEx
+DirectInput8Create                       rxe_DirectInput8Create
+# dplayx, dplay
+DirectPlayCreate                         rxe_DirectPlayCreate
+DirectPlayEnumerateA                     rxe_DirectPlayEnumerateA
+DirectPlayEnumerateW                     rxe_DirectPlayEnumerateA
+DirectPlayEnumerate                      rxe_DirectPlayEnumerateA
+DirectPlayLobbyCreateA                   rxe_DirectPlayLobbyCreateA
+DirectPlayLobbyCreateW                   rxe_DirectPlayLobbyCreateW
+# COM classes
+DllGetClassObject                        rxe_DllGetClassObject
+DllCanUnloadNow                          rxe_DllCanUnloadNow
+RexDxMode                                rxe_RexDxMode
+RexDxView                                rxe_RexDxView
+# d3d11, dxgi (feature level 9_3)
+D3D11CreateDevice                        rxe_D3D11CreateDevice
+D3D11CreateDeviceAndSwapChain            rxe_D3D11CreateDeviceAndSwapChain
+CreateDXGIFactory                        rxe_CreateDXGIFactory1
+CreateDXGIFactory1                       rxe_CreateDXGIFactory1
+CreateDXGIFactory2                       rxe_CreateDXGIFactory2
+RexDxgiPicture                           rxe_RexDxgiPicture

@@ -1,0 +1,80 @@
+RetroExtender's changes to FFmpeg 7.1.3 (LGPL 2.1 or later), applied by tools/mkmedia.sh.
+by ages2001
+
+libavutil/tx_template.c: no transforms of 2^17 points and more.  Their tables
+are 17 MB of memory in the DLL's data, taken from the page file of every
+process that loads it (an NT 3.1 system may have 20 MB altogether); the codecs
+here use 2^12 at most.
+
+libavformat/asfdec_f.c: the time of a picture that a Windows Media file states
+in its header is the stream's frame rate (FFmpeg reads past it and estimates).
+
+--- a/libavutil/tx_template.c
++++ b/libavutil/tx_template.c
+@@ -44,11 +44,6 @@
+     SR_TABLE(16384)    \
+     SR_TABLE(32768)    \
+     SR_TABLE(65536)    \
+-    SR_TABLE(131072)   \
+-    SR_TABLE(262144)   \
+-    SR_TABLE(524288)   \
+-    SR_TABLE(1048576)   \
+-    SR_TABLE(2097152)   \
+ 
+ #define SR_TABLE(len) \
+     TABLE_DEF(len, len/4 + 1);
+@@ -723,11 +718,6 @@
+ DECL_SR_CODELET(16384,8192,4096)
+ DECL_SR_CODELET(32768,16384,8192)
+ DECL_SR_CODELET(65536,32768,16384)
+-DECL_SR_CODELET(131072,65536,32768)
+-DECL_SR_CODELET(262144,131072,65536)
+-DECL_SR_CODELET(524288,262144,131072)
+-DECL_SR_CODELET(1048576,524288,262144)
+-DECL_SR_CODELET(2097152,1048576,524288)
+ 
+ static av_cold int TX_NAME(ff_tx_fft_init)(AVTXContext *s,
+                                            const FFTXCodelet *cd,
+@@ -2159,11 +2149,6 @@
+     &TX_NAME(ff_tx_fft16384_ns_def),
+     &TX_NAME(ff_tx_fft32768_ns_def),
+     &TX_NAME(ff_tx_fft65536_ns_def),
+-    &TX_NAME(ff_tx_fft131072_ns_def),
+-    &TX_NAME(ff_tx_fft262144_ns_def),
+-    &TX_NAME(ff_tx_fft524288_ns_def),
+-    &TX_NAME(ff_tx_fft1048576_ns_def),
+-    &TX_NAME(ff_tx_fft2097152_ns_def),
+ 
+     /* Prime factor codelets */
+     &TX_NAME(ff_tx_fft3_ns_def),
+--- a/libavformat/asfdec_f.c
++++ b/libavformat/asfdec_f.c
+@@ -64,6 +64,7 @@
+     int64_t packet_pos;
+ 
+     uint16_t stream_language_index;
++    int64_t  frame_time;        /* RetroExtender: of the extended stream properties, 100 ns */
+ 
+     int      palette_changed;
+     uint32_t palette[256];
+@@ -498,7 +499,10 @@
+     if (stream_num < 128)
+         asf->streams[stream_num].stream_language_index = stream_languageid_index;
+ 
+-    avio_rl64(pb); // avg frametime in 100ns units
++    if (stream_num < 128)
++        asf->streams[stream_num].frame_time = avio_rl64(pb); // avg frametime in 100ns units
++    else
++        avio_rl64(pb);
+     stream_ct      = avio_rl16(pb); // stream-name-count
+     payload_ext_ct = avio_rl16(pb); // payload-extension-system-count
+ 
+@@ -822,6 +826,8 @@
+             AVStream *st = s->streams[stream_num];
+             if (!st->codecpar->bit_rate)
+                 st->codecpar->bit_rate = asf->stream_bitrates[i];
++            if (st->codecpar->codec_type == AVMEDIA_TYPE_VIDEO && asf->streams[i].frame_time > 0)
++                av_reduce(&st->avg_frame_rate.num, &st->avg_frame_rate.den, 10000000, asf->streams[i].frame_time, INT_MAX);
+             if (asf->dar[i].num > 0 && asf->dar[i].den > 0) {
+                 av_reduce(&st->sample_aspect_ratio.num,
+                           &st->sample_aspect_ratio.den,

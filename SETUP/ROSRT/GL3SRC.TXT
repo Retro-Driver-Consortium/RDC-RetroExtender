@@ -1,0 +1,7 @@
+REXGL3.DLL, REXGAL3.DLL: Mesa 24.3.3, https://www.mesa3d.org (MIT licence)
+REXPTHR.DLL: winpthreads of the mingw-w64 project, https://www.mingw-w64.org (MIT and Zope licences)
+in the 32-bit builds of MSYS2, https://repo.msys2.org/mingw/mingw32:
+mingw-w64-i686-mesa-24.3.3-1-any.pkg.tar.zst 81ffa1aef2f7b7152547d1c77786c21a5a31e0bc68f0d83758ae8628aa742a24
+mingw-w64-i686-libwinpthread-git-12.0.0.r747.g1a99f8514-1-any.pkg.tar.zst 98c3deccf54869f4b0c98fdb22fb73e88cabb7fba0fdba85bbb1b2437d788171
+The names of the DLLs in their import tables were changed by tools/mkgl3.sh; nothing else.
+REXGH.DLL: src/opengl/rexgh.c of RetroExtender (GPL 2.0).

@@ -1,0 +1,367 @@
+RetroExtender (REX) 1.0-prerelease1 - work status
+by ages2001
+State of: 2026-12-24 (sections A and B).  This is the first prerelease
+of 1.0, not the release.  Sections 1 - 4 are the notes of
+18 December and earlier, kept for their details; where they differ from A
+and B, A and B are right.
+
+"Seen" below means: run in QEMU on that system and looked at (pictures,
+logs).  Speed in QEMU without hardware support is far below a real PC.
+
+
+======================================================================
+A. DONE AND SEEN SINCE 18 DECEMBER
+======================================================================
+
+Windows NT 3.1 - programs
+  * Tools: 7-Zip (also files dropped from File Manager), Notepad++, HxD,
+    Process Explorer, Everything, WinRAR and PeaZip (original set-ups),
+    IrfanView, UltraISO, Winamp, ImDisk (RAM disk), CPU-Z, GPU-Z,
+    CrystalDiskInfo (S.M.A.R.T. through the disk's driver), Rufus 4.16,
+    BOOTICE, balenaEtcher's own list of drives, Media Player Classic.
+  * Office 2007 Enterprise: original set-up; Word (typing, save, open),
+    Excel (sheets, charts), PowerPoint (themes, slide show).
+  * Chrome 159 (win32): window, pages over HTTPS.  Slow in QEMU.
+  * Visual Studio Code 1.83.1: original set-up, editor, commands, terminal,
+    search, Git views, settings (page and changing one); extensions from a
+    .vsix file and from the marketplace (Dracula, Python, Pylance, Code
+    Runner); Python 3.8, Node.js 14 - 18 and Git in its terminal.
+  * .NET Framework 2.0 SP1, 3.5 SP1, 4.0 and 4.8 with their original
+    set-ups; C#, Visual Basic and JScript compilers, MSBuild, Windows Forms,
+    WPF with 3D.  Windows Installer (Wine 11) as a program and a service.
+  * Visual C# 2008 Express SP1: original set-up, start page, new project,
+    form designer, code editor, Properties, Solution Explorer; Build
+    ("Build succeeded"), F5, breakpoints, F10 / F11, Call Stack, Locals and
+    stopping the debugger (Shift+F5).
+  * Java 1.3.1: its own set-up, java -version, a Swing window, uninstalling.
+  * Eclipse 4.9 and NetBeans 9.0 (Java 8 / 9): project, editor, run,
+    breakpoint, stepping, variables.
+  * Microsoft Store packages (x86): Hill Climb Racing 1.41.1 plays;
+    Windows 10's Calculator (2016) and Windows 11's Calculator (11.2607:
+    Standard, Programmer, menu) work, with smooth letters on displays of
+    many colours.  Windows 11's Notepad (11.2204) opens, its settings page
+    is right; editing with it was not tried further.
+  * Windows XP's and 2000's own programs and games, among them Calculator,
+    WordPad, Character Map, Task Manager; Solitaire, Spider, FreeCell,
+    Hearts, Pinball, Minesweeper.
+Windows NT 3.1 - games and emulators
+  * Undertale's demo, Mario Forever 6.11, Cave Story, Plants vs. Zombies
+    (trial), GTA 2's demo, Asterix & Obelix XXL 2's demo, Chocolate Doom,
+    Minecraft 1.16.5's demo world (slow in QEMU), MultiMC's window.
+  * Snes9x, BlastEm, ePSXe (free test programs), DOSBox 0.74-3,
+    QEMU 7.2, 86Box 4.3 and our 32-bit build of 86Box 7.0 (FreeDOS started
+    in each of the last four).
+Other systems
+  * Windows 98: Windows XP's Solitaire, Spider, FreeCell, Minesweeper, Hearts
+    and Pinball, its Task Manager; Windows 2000's programs.
+  * Windows 95: the games and programs of XP and 2000 open.
+  * Windows 95, 98, NT 4.0, 2000: Rufus 4.16 wrote an image to a USB stick,
+    every sector compared; disks and sticks are listed right in Rufus and
+    balenaEtcher's list; BOOTICE on 98, NT 4.0 and 2000.
+  * CrystalDiskInfo on 98, NT 4.0 and 2000.
+  * Windows XP / Server 2003: signatures with SHA-256 are recognised.
+
+In the common layer
+  * OLE32, RPCRT4, OLEAUT32, MSXML3, CABINET, RichEdit, GDI+, MSI, DirectShow,
+    XAudio, DirectMusic, riched32 and more from Wine 11 instead of
+    ReactOS 0.4.15.
+  * RexUI, a free font of Segoe UI's widths, and RexSym, 598 signs of
+    Windows 10 / 11's sign fonts, for programs that ask for these.
+  * Direct3D 9 with shaders 2.0 / 3.0, Direct3D 11 at feature level 9_3,
+    OpenGL 3, DirectSound effects, WASAPI; all drawn or mixed by REX itself.
+  * The whole list is in CHANGELOG.md under "1.0-prerelease1".
+
+This build
+  * Built completely (x86 and x64); tools/verify_build.py and checkconv.py
+    without a complaint.  The SETUP folder of this very package was run on
+    NT 3.1; Notepad++, HxD and 7-Zip then opened without a fault, and the
+    pictures of MANUAL.md were taken.  What is listed above was seen with
+    builds of the last days; it was not all repeated with this one.
+
+======================================================================
+B. MISSING, OPEN, NOT RIGHT YET
+======================================================================
+
+Known faults of this build
+  * Visual C# 2008 on NT 3.1: in "New Project" the template groups are
+    missing and two buttons are black; the edge of the editor's area kept
+    an old pixel (the repair of TransparentBlt is in this build, the window
+    was not looked at again).
+  * Java 1.4.2's own set-up was seen up to the choice of the browsers only;
+    the set-ups of the other versions were not tried yet (the ZIP editions
+    of 7, 8, 10, 11, 17 and 21 run on NT 3.1).
+  * REX's MSVCRT.DLL writes text files opened with ccs=UTF-8 wrongly; Wine
+    11's is right and will take its place after tests.
+  * Windows XP's Internet Games do not start.
+  * 86Box 7.0 (our build) sometimes ends with a damaged heap.
+  * Task Manager of XP: selection grey instead of blue at the start.
+  * Own Segoe UI files in REXFONTS: written, never tried.
+
+Not finished
+  * GUI: lists with groups, AutoComplete, pictures of the common controls'
+    newest version (move from ReactOS's to Wine 11's COMCTL32).
+  * An HTML engine for programs that show web pages inside their window
+    (planned: Wine's MSHTML with Gecko as an optional package).
+  * VS Code: F5 and tasks.
+  * Microsoft Store: getting x86 packages from inside REX (being written).
+  * Most of the NT 3.1 list above on NT 3.5, 3.51, 4.0, 95, 98, ME, 2000, XP
+    and XP x64.
+  * .NET 4.8: native images (NGEN); .NET on systems other than NT 3.1.
+  * Office 2007 SP3, the latest official Office that is not a Store app.
+
+Not started, or not seen working yet
+  * Visual Studio 2008 / 2012 and later, Lazarus, Code::Blocks, PyCharm,
+    IntelliJ, CLion, Rust, Go and the other languages of the list.
+  * Steam, Epic Games, Discord, Teams, Zoom, WhatsApp, AnyDesk, OBS.
+  * VirtualBox, VMware, Virtual PC, PCem, Bochs; Hyper-V cannot run here.
+  * Firefox's newest, Opera, MyPal, Supermium, all Internet Explorers.
+  * Flash Player's versions with the wished games, Shockwave.
+  * Unity, Unigine, Unreal, GameMaker Studio, 3DMark and other benchmarks.
+  * Acrobat, Foxit and modern PDF readers; Claude, ChatGPT, Gemini desktop.
+  * Roblox / Blox7, Minecraft 26.4.1 and Deltarune (64-bit: XP x64 only),
+    Minecraft Bedrock (has to be supplied by the user).
+  * Games of Vista and 7; Notepad, Paint and other Store apps of 10 / 11.
+  * IDM, AIDA64, StarWind, Daemon Tools, DiskGenius, K-Lite, EasyBCD.
+  * The v1.0 package.
+
+The display driver WINVBE (more colours on NT 3.1) is optional and is not
+part of this package.
+
+
+Marks used below
+  VERIFIED  = installed and run on that system in QEMU and seen working
+              (screenshot or log).
+  BUILT     = compiled, and the build's own checks pass (verify_build.py:
+              every REX binary loads on NT 3.1, 3.5, 3.51, 95 RTM, 98 FE and
+              2000; checkconv.py: calling conventions), but NOT yet run on a VM.
+  IMPORTS   = tools/simrex.py finds no missing import against that system's
+              real export tables after REX's patch; not yet run.
+Nothing below is called working unless it was seen working on a VM.
+
+
+======================================================================
+1. COMPLETED AND VERIFIED ON A VM
+======================================================================
+
+Windows NT 3.1
+  * Firefox 115.45.0 ESR (FF115 package, REXDW DirectWrite, WINSIMD 1.3),
+    on the real internet through the test host's proxy: example.org in
+    several scripts, MDN, Stack Overflow, html5test 541/588, css3test,
+    badssl.com (including the expired-certificate warning), a Google Docs
+    document, Wikipedia, Wikimedia Commons, OpenStreetMap, YouTube home
+    page, WhatsApp Web log-in page; WebM video; IndexedDB, localStorage.
+  * Electron 44.10.2 (electron-legacy): self-test app, menus, tray icon with
+    menu and balloon, Core Audio over AUDIONT, GPU/renderer/network
+    processes.
+  * UltraISO 9.7: image created, saved and read back identical.
+  * IrfanView 4.76: JPEG view, toolbar, status bar.
+  * REXSETUP: Program Manager group with app and Uninstall items.
+  * RetroExtender's own setup (SETUP\REXSETUP.EXE, 2026-12-18): installs
+    to C:\REXAPPS\REX without a question, Program Manager group
+    "RetroExtender" with RetroExtender / RetroExtender Compatibility /
+    Uninstall RetroExtender; a second run does not ask for a restart again.
+    The RetroExtender icon opens the system's Open dialog and offers an
+    icon for the chosen program.
+  * The ORIGINAL Mozilla Firefox 115.45.0 ESR installer (the file from
+    Mozilla's server, unchanged), started through the RetroExtender icon /
+    REXLDR on a machine with FAT C: and NTFS D: (2026-12-18): all pages,
+    driven with the keyboard alone (Enter, Alt+C, Alt+N, Alt+I); custom
+    install and, a second time, standard upgrade; files on D:, the
+    program's data and TEMP put on D: by REXLDR; Program Manager group
+    with the Firefox items.  The installed Firefox started (a) with REXLDR,
+    (b) directly, (c) from its Program Manager item: window, New Tab page
+    with logo, search box and shortcuts, about:buildconfig, about:support;
+    (d) by the installer itself from its Finish page: New Tab page (before
+    the last fix: "Gah. Your tab just crashed" - NT 3.1 ignores
+    CREATE_UNICODE_ENVIRONMENT, the content processes had no environment).
+    Content processes run (their own lines in the trace).  No network in
+    this VM.
+  * Probes: ILTEST (InterlockedIncrement returns 32767 for every positive
+    result), ENVTEST (GetEnvironmentStrings is ANSI; CreateProcessW
+    ignores CREATE_UNICODE_ENVIRONMENT), INITEST, SCTEST, DPTEST.
+
+Windows 95 RTM
+  * RetroExtender's own setup (2026-12-18): C:\REXAPPS\REX, Desktop
+    shortcut with its icon, the program dialog; ILTEST through REXLDR
+    (exact InterlockedIncrement results; 95 itself returns 1 for every
+    positive result).  Not looked at: the Add/Remove Programs entry, the
+    uninstaller.
+  * Firefox 115 ESR with local pages: UI, many scripts, colour emoji, SVG
+    text, 19+ minutes without a fault. IndexedDB fixed.
+  * Flash Player 32 (FLASHWIN) with the WINSIMD 1.3 VxD: install, restart,
+    SWF playback.
+  * 7-Zip 24.09.
+  * Core Audio over WINAUDIO.
+
+Windows 2000
+  * Firefox 115.44 ESR and Firefox 52.9 ESR.
+  * VC++ 2015-2022 app-local runtime (through Firefox 115).
+
+
+======================================================================
+2. COMPLETED, BUILT, NOT YET RUN ON A VM
+======================================================================
+
+This round (2026-12-18) - run on NT 3.1 only, built for every system
+  * Batches 72-76 and the run-time TLS (RexTlsEntry) on NT 3.5 / 3.51 /
+    4.0, Windows 9x and 2000 / XP: not run there.  On Windows 9x the TLS
+    path uses a TlsAlloc slot and covers only threads that start after the
+    DLL was loaded (and the one loading it).
+  * Known programs (APPS) other than Firefox 115; REXCFG's program dialog;
+    RetroExtender's own setup on NT 3.5x / NT 4.0 / 98 / 2000 / XP; the
+    x64 binaries.
+
+REXSHIM batches
+  47  SHLWAPI ANSI helpers.
+  48  Access tokens and privileges on NT before 5.0.
+  49  In-process COM activation without OLE32 (NT 3.1); StrToInt64Ex,
+      PathIsUNC, SHGetFileInfoA, CertNameToStr, trace flags,
+      _TrackMouseEvent.
+  50  Shell item ID lists, SHGetSpecialFolderLocation/Path,
+      SHGetFileInfoW with real icons and type names, SHBrowseForFolder,
+      ShellExecuteExA on NT 3.x.
+  51  Shell links (IShellLink/IPersistFile) with Program Manager items
+      on NT 3.x.
+  52  AssocQueryString / AssocQueryKey.
+  53  WinHTTP over WinINet (98, ME, NT 4.0, 2000 before SP3).
+  54  Audio Compression Manager with a PCM converter on NT 3.1;
+      AVIFile and WMVCORE entry points.
+  55  WLDAP32 fallbacks.
+  56  Windows 8 package / app-container queries, GetSystemTimes,
+      AcquireCredentialsHandleA.
+  60  Access tokens on Windows 9x.
+  61  The NTDLL file and process functions libuv asks for, on Windows 9x.
+  70  IMM32 and SHCreateStreamOnFile.
+  71  RPCRT4 proxy/stub DLL helpers on NT 3.1 / 3.5.
+
+Loader and patcher
+  * Lazy image reading at install time: a 250 MB electron.exe now installs
+    on 95 in about 25 minutes instead of never finishing.
+  * Windows 9x: resource IDs of 8000h and above are lowered at install
+    (the 95 loader refuses them with ERROR_BAD_FORMAT; measured), IAT made
+    writable, TerminateProcess on the own process really ends it,
+    GetQueuedCompletionStatusEx served by REXSHIM's ports, CreateFileW
+    retried with generic rights, PebFix also covers TEB stack-limit reads
+    (V8 stack-limit check), REX_HANGDUMP diagnostics.
+  * NT 3.1: one import descriptor per shim DLL in rebuilt import tables;
+    GetProcAddress ordinal override for the shell's PIDL ordinals.
+  * REXLDR /PREP for programs installed by their own installer:
+    program-local DLLs first, CRT API sets bound to a local ucrtbase,
+    same-folder dependencies prepared, Mozilla's DLL blocklist initialiser
+    neutered on NT 3.x, child processes and ShellExecute children
+    followed, run-time DLL preparation, 8.3 link aliases.
+  * REXCORE: LoadLibrary hooks pass a writable copy of the name; COM
+    registry spin fixed.
+
+Packages (recipes in packages/)
+  NPP (Notepad++ 8.9.9.1), WINAMP (5.9.2), PYTHON (3.15.2), STARV2V
+  (StarWind V2V), VSCODE (1.83.1, last 32-bit), BOOTICE (1.3.4.0).
+  Rufus 4.16 x86 received; analysed, no package yet.
+
+Tools
+  mkpkg.py --ucrt (app-local UCRT from the official Firefox installer),
+  XP SP3 export table for simrex.py, probes SHTEST, WHTEST, ACTEST, DKTEST,
+  LDTEST, LKTEST; SPITEST now also reports realised UI font metrics.
+
+
+======================================================================
+3. MEASURED, NOT FIXED YET (open problems with known symptoms)
+======================================================================
+
+NT 3.51 - Firefox 115 (reported by the user, 2026-11-23, screenshot)
+  * A content tab crashed ("Gah. Your tab just crashed.").  The user
+    reports it solved by WINSIMD; not looked at further.
+  * The far too small user-interface text: FIXED and VERIFIED on NT 3.51
+    (2026-12-17; SPITEST before: Arial cell 8 / ascent 6, after: cell 14 /
+    ascent 11; docs/img/FF351B.png, FF351A.png).
+
+NT 3.51 - found this round, still open (2026-12-18)
+  * RetroExtender's own setup installs and makes its Program Manager group
+    with its icons (seen, docs/img/REXSETUP351-done.png).
+  * Mozilla's Firefox 115 installer started through REXLDR does NOT come
+    up yet.  First try: C: of the test image was full (the self-extractor
+    needs about 220 MB in TEMP) - a fault of the test, and a hint that
+    REXLDR should say so.  Second try with TEMP on D: (1.3 GB free): the
+    self-extractor unpacks everything (setup.exe and core\ are there) and
+    then does not start setup.exe; no window after ten minutes, nothing
+    more in the trace.  The same file works on NT 3.1.  Cause not measured.
+
+NT 3.1 - found this round, still open
+  * Mozilla's DLL blocklist initialiser is switched off on NT 3.x
+    (Neuter=): a critical section it would initialise stays zero, and
+    Firefox's own crash reporter faults on it when Firefox crashes.  The
+    known-program settings disable the crash reporter
+    (MOZ_CRASHREPORTER_DISABLE), so this shows only without them.
+  * NT 3.1's Program Manager finds no icons in a file REX has prepared
+    (cause not measured; items now take their icon from the original in
+    _REX\).  File Manager and other programs that read icons from a
+    prepared .exe are affected the same way.
+  * A program prepared in place keeps the REXSHIM / REXCORE copies beside
+    it until REXLDR touches it again; after an update of RetroExtender a
+    program started directly from its own icon still uses the old ones.
+  * x64 programs through the x86 REXLDR (XP x64): not wired (no X64
+    folder in SETUP yet).
+  * RetroExtender's own setup has been run on NT 3.1, NT 3.51 and
+    Windows 95 only.
+
+NT 3.1 - original Firefox 115 installer
+  * Setup completes; launching Firefox fails at mozglue's delay load of
+    USER32 (error 998). Fixes for this are built (writable LoadLibrary
+    name, blocklist neutering in REXLDR /PREP) but not yet verified.
+  * The installer's welcome/finish pages show blank static controls
+    (SS_BITMAP and text) on NT 3.1.
+
+Windows 95 - Electron
+  * Loads and installs now; exit path and libuv completion ports fixed;
+    the V8 stack-limit check (PebFix) fix is built, not yet verified. The
+    application window has not been seen yet.
+
+Windows 95 - BOOTICE
+  * Fixed: "OpenProcessToken failed".
+  * Still stops at its own "key not supported by BIOS Int 16h" message.
+
+Windows 95 - Firefox
+  * NS_ERROR_FILE_NOT_FOUND in one path (not yet traced).
+
+Windows 9x - raw disk access
+  * VWIN32 Int 13h / Int 25h fail for hard disks (measured with DKTEST);
+    BOOTICE's and Rufus's disk functions need a REX VxD (not written).
+
+
+======================================================================
+4. NOT DONE YET (missing work)
+======================================================================
+
+Runs still to do on a VM
+  * NT 3.51: fix and verify the two Firefox problems above.
+  * NT 3.1: Firefox from its own installer; BOOTICE; SHTEST, ACTEST,
+    WHTEST outputs; Rufus.
+  * NT 3.5x, NT 4.0, 2000: Electron; Rufus on 2000.
+  * Windows 95: Electron window; BOOTICE hotkey; Firefox error; Winamp and
+    Notepad++.
+  * Windows 98 FE: Electron, BOOTICE, Firefox. (No ME image available.)
+  * Notepad++, Winamp, Python, StarWind V2V, VS Code, CPU-Z, WinRAR,
+    7-Zip 26.06: never run on a VM yet (import checks only).
+  * VS Code package: needs a re-download and build (deleted for disk space).
+
+Subsystems still missing
+  * An HTTP and TLS stack for NT 3.x / 95 without Internet Explorer
+    (WinINet there is stubs only).
+  * Raw disk access on Windows 9x (REX VxD).
+  * Kernel-mode programs on systems older than their drivers (ImDisk,
+    Daemon Tools, CPU-Z's driver, VirtualBox, VMware, Virtual PC 2007).
+
+Applications not yet started with REX
+  * Office 2007 Enterprise (CD + SP3) and the newest official non-UWP
+    Office (official Microsoft source only).
+  * Games: GTA Vice City, GTA San Andreas, AO XXL Original, Mario Forever
+    World, Minecraft 1.8 / MultiMC.
+  * IDM, GPU-Z, AIDA64, HxD, Daemon Tools, ImDisk Toolkit, OBS, VLC,
+    K-Lite, Shockwave Projector, Acrobat Reader DC, Foxit, DGEng,
+    IE11 installer, MyPal, Chromium/Supermium, Java, Rust, Visual Studio,
+    Steam, WhatsApp (web path), .NET 1-4.x / VC++ / DX9 original installers.
+
+Last, as asked
+  * Windows XP and XP x64 runs.
+  * DirectX (DX11, dxdiag): kept short, to be done in the separate DX port.
+  * The v1.0 release.

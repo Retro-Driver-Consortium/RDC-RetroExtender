@@ -1,0 +1,166 @@
+# console probes src/test/<name>.c that build.sh makes for NT 3.1, one a line, with the import libraries it wants (one a line, so that branches adding one do not collide)
+nettest wsock32.lib
+vertest
+winlist
+fonttest
+fstest
+seltest wsock32.lib
+dwtest
+hitest
+tltest
+cptest
+crtest
+p7test
+smartst
+mnusub
+gbbtest
+pitest
+cwtest
+cltest
+runwait
+lctest
+edgetst user32.lib gdi32.lib
+fptest
+sdtest
+rdtest
+iptest
+autest
+shtest
+whtest
+actest
+dktest
+ldtest
+lktest
+initest
+sctest
+dptest
+iltest
+envtest
+sftest
+cwtest
+dltest
+nmtest
+oltest
+tvtest comctl32.lib
+retest
+ddtest ole32.lib shell32.lib uuid.lib
+cbxtest comctl32.lib
+drvtest
+tabtest comctl32.lib
+hndtest
+prctest
+modtest
+clstest
+hstest
+ws2test ws2_32.lib
+nctest wsock32.lib
+regset
+dxbench
+tmptest
+suatest
+lfntest
+mp3test
+dibtest
+loctest
+origtest
+wsptest
+tptest
+pingtest
+gidtest
+btntest
+v6test ws2_32.lib
+afdtest ws2_32.lib
+dbgrun
+natest
+fhtest
+paltest
+cftest
+bftest
+nsptest
+vztest advapi32.lib
+nftest
+aptest advapi32.lib
+vehtest
+dvtest advapi32.lib
+ritest user32.lib gdi32.lib advapi32.lib
+svctest advapi32.lib
+sxstest ole32.lib
+mspxml ole32.lib
+rmtest
+resdll
+fntadd gdi32.lib
+postest
+thrstk
+apctest
+gdxtest
+dibhdr
+acctest
+w8test
+udtest
+tlstest
+qpctest
+stacks
+mixtest winmm.lib user32.lib
+dwptest user32.lib
+vshtest
+dsktest
+sitest advapi32.lib
+iotest
+dhtest dbghelp.lib
+rgtest gdi32.lib
+altest
+pitest
+cwtest
+nltest
+hwtest
+alptest
+wgttest
+fmttest
+wndat
+tbwtest
+clptest user32.lib gdi32.lib
+clptest user32.lib gdi32.lib
+alptest
+rdwtest user32.lib gdi32.lib
+sh1test user32.lib
+rkdup
+dlgid user32.lib
+viewtest
+hngtest user32.lib gdi32.lib
+memst user32.lib
+rndtest user32.lib gdi32.lib
+icntest user32.lib shell32.lib advapi32.lib
+regtest user32.lib
+nstest
+lctest
+edgetst user32.lib gdi32.lib
+setdw advapi32.lib
+hogtest
+semtst
+addroot
+apttst
+proptst user32.lib
+lyrtst user32.lib gdi32.lib
+captst user32.lib gdi32.lib
+thrtop
+sockdup wsock32.lib
+qprptst
+lnktst
+modtst
+cmdlen
+hosttst wsock32.lib
+gwptst user32.lib
+cbotst user32.lib
+fsctst user32.lib gdi32.lib
+synccan
+basetst user32.lib gdi32.lib
+uvpipe
+ptytst
+uvread
+cfgtst
+watport
+watapc
+nowin user32
+endtst
+zeroread ws2_32.lib
+envempty
